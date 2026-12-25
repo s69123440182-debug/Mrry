@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>The Christmas Delivery</title>
+<meta name="claude:search" content="A mobile 3D Christmas delivery game in a snowy village. Walk and cycle with a touch joystick, collect stars and a teddy bear, deliver a gift and open a Thai Christmas letter.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--g:#f2c46d;--c:#fff6e3;--r:#b3202e;--n:#14322b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--n);color:var(--c);font-family:Mali,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;display:block}
+button{font:600 17px Mali,sans-serif;border:2px solid var(--g);background:var(--r);color:var(--c);border-radius:40px;padding:13px 24px}
+.hide{display:none!important}
+#hud{position:fixed;left:12px;right:68px;top:calc(10px + env(safe-area-inset-top,0px));background:#14322bd9;border-radius:14px;padding:8px 12px;font-size:14px}
+#snd{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0px));padding:10px 13px;z-index:5}
+#joy{position:fixed;left:22px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:#fff3;border:2px solid #fff8}
+#knob{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:var(--g)}
+#act{position:fixed;right:18px;bottom:calc(50px + env(safe-area-inset-bottom,0px));max-width:52%}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;gap:12px;padding:24px 20px calc(48px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent 35%,#0b2a22ee)}
+h1{font-size:34px;line-height:1.2;color:var(--g)}
+#paper{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;background:#14322bcc;padding:70px 18px 40px}
+#paper div{max-width:440px;margin:auto;background:var(--c);color:#46241c;border-radius:8px;border-top:10px solid var(--r);padding:26px 22px;font-size:17px;line-height:1.9;white-space:pre-line;animation:up 1.2s}
+body:before,body:after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:3;transition:height .8s;pointer-events:none}body:before{top:0}body:after{bottom:0}body.cine:before,body.cine:after{height:9vh}
+@keyframes up{from{opacity:0;transform:translateY(60px) scale(.8)}}
+</style>
+</head>
+<body>
+<div id="load" class="screen"><h1>🎄</h1><p id="msg">กำลังห่อของขวัญ…</p></div>
+<div id="intro" class="screen hide"><h1>THE CHRISTMAS DELIVERY</h1><p>A little Christmas gift from U-O</p><p>“Some gifts are more than just presents.”</p><button id="start">START YOUR ADVENTURE</button></div>
+<div id="hud" class="hide"></div>
+<button id="snd" class="hide" aria-label="เปิดหรือปิดเสียง">🔊</button>
+<div id="joy" class="hide"><div id="knob"></div></div>
+<button id="act" class="hide"></button>
+<div id="final" class="screen hide"><h1>MERRY CHRISTMAS, PRIN</h1><p>ONE LITTLE LETTER, JUST FOR YOU.</p><button id="open">OPEN YOUR CHRISTMAS LETTER</button></div>
+<div id="paper" class="hide"><div>Merry Christmas คุณ 🎄❤️
+
+มอนิ่งงง วันนี้เป็นวันคริสต์มาสแล้ว ขอให้วันนี้เป็นวันที่ดีของคุณนะ ตื่นมาแล้วอย่าลืมกินข้าวด้วย
+
+วันนี้ได้กินข้าวมันไก่มั้ย 55555
+
+ขอให้คุณมีความสุขกับวันคริสต์มาสมาก ๆ ไม่ว่าจะเจออะไรในวันนี้ก็ขอให้ผ่านไปได้ด้วยดี
+
+ถึงจะไม่มีหิมะตกจริง ๆ แต่ก็อยากส่งความสุขเล็ก ๆ ไปให้คุณในวันนี้นะครับ
+
+Merry Christmas อีกครั้งนะคุณ
+
+เลิ้ปยูค่ะ💕</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),show=(id,on=true)=>$(id).classList.toggle('hide',!on);
+try{
+const T=THREE,R=new T.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0x9fb8d6);S.fog=new T.Fog(0x6f7fb4,40,130);
+const cam=new T.PerspectiveCamera(65,1,.1,200);
+const size=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};size();onresize=size;
+S.add(new T.HemisphereLight(0xa9bfee,0x4a3a44,.62));
+const sun=new T.DirectionalLight(0xffd0a0,.55);sun.shadow.mapSize.set(1024,1024);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25});S.add(sun,sun.target);
+const ramp=new T.DataTexture(new Uint8Array([120,120,120,185,185,185,255,255,255]),3,1,T.RGBFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
+const mats={},M=(c,glow)=>mats[c+'|'+glow]||(mats[c+'|'+glow]=new T.MeshToonMaterial({color:c,emissive:glow?c:0,gradientMap:ramp}));
+const dot=document.createElement('canvas');dot.width=dot.height=64;{const q=dot.getContext('2d'),g=q.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.3,'#fff8');g.addColorStop(1,'#fff0');q.fillStyle=g;q.fillRect(0,0,64,64)}
+const dotTex=new T.CanvasTexture(dot),gm={};
+function halo(c,s,x,y,z,p=S){const m=gm[c]||(gm[c]=new T.SpriteMaterial({map:dotTex,color:c,transparent:true,opacity:.28,blending:T.AdditiveBlending,depthWrite:false})),h=new T.Sprite(m);h.position.set(x,y,z);h.scale.set(s,s,1);p.add(h);return h}
+function mesh(g,c,x,y,z,p=S,glow){if(glow&&g.parameters.radius>=.075&&g.type=='SphereGeometry')halo(c,g.parameters.radius*4.5,x,y,z,p);const m=new T.Mesh(g,M(c,glow));m.position.set(x,y,z);m.castShadow=!glow;m.receiveShadow=true;p.add(m);return m}
+const box=(w,h,d,c,x,y,z,p,gl)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z,p,gl);
+const ball=(r,c,x,y,z,p,gl)=>mesh(new T.SphereGeometry(r,10,8),c,x,y,z,p,gl);
+const cone=(r,h,c,x,y,z,p,n=10)=>mesh(new T.ConeGeometry(r,h,n),c,x,y,z,p);
+const group=(x,z,p=S)=>{const g=new T.Group();g.position.set(x,0,z);p.add(g);return g};
+const walls=[],solid=(x,z,r)=>walls.push({x,z,r});
+const lamps=[0xffd36b,0xff5a5a,0x6bff9a];
+function lights(x1,y,z,x2,p){for(let i=0;i<=8;i++)ball(.08,lamps[i%3],x1+(x2-x1)*i/8,y-Math.sin(i/8*Math.PI)*.2,z,p,true)}
+function tree(x,z,s=1,deco,p=S){const g=group(x,z,p);g.scale.setScalar(s);box(.3,.6,.3,0x6b4226,0,.3,0,g);
+ for(let i=0;i<3;i++){cone(1.2-i*.3,1.2,0x1f5c3f,0,1.1+i*.65,0,g);cone(.55-i*.13,.35,0xffffff,0,1.6+i*.65,0,g)}
+ if(deco){for(let i=0;i<24;i++){const a=i*2.4,h=.8+i*.085,r=1.15-i*.036;ball(.09,lamps[i%3],Math.cos(a)*r,h,Math.sin(a)*r,g,true)}ball(.22,0xffd36b,0,3.2,0,g,true)}
+ return g}
+function house(x,z,c,face){const g=group(x,z);g.rotation.y=face;
+ box(5,3,4,c,0,1.5,0,g);const roof=cone(3.9,2,0xf4f8ff,0,4,0,g,4);roof.rotation.y=Math.PI/4;
+ for(const sx of[-1.5,1.5]){box(1,1,.1,0xffc861,sx,1.7,2.01,g,true);box(1.1,.12,.2,0xffffff,sx,1.1,2.05,g)}
+ box(1.1,1.9,.12,0x7a3b22,0,.95,2.02,g);lights(-2.5,3,2.15,2.5,g);solid(x,z,2.8);return g}
+function present(x,y,z,s,c,p=S){const g=new T.Group();g.position.set(x,y,z);p.add(g);box(s,s,s,c,0,0,0,g);box(s*1.04,s*1.04,s*.2,0xf2c46d,0,0,0,g);box(s*.2,s*1.05,s*1.05,0xf2c46d,0,0,0,g);return g}
+function teddy(x,y,z,p=S){const g=new T.Group();g.position.set(x,y,z);p.add(g);const b=0xa9713f;ball(.3,b,0,.3,0,g);ball(.23,b,0,.72,0,g);for(const s of[-1,1]){ball(.09,b,s*.17,.92,0,g);ball(.11,b,s*.27,.38,.1,g);ball(.13,b,s*.17,.08,.18,g);ball(.03,0x221100,s*.08,.76,.21,g)}ball(.09,0xf0d9b5,0,.68,.18,g);box(.3,.08,.1,0xb3202e,0,.52,.22,g);return g}
+
+box(90,1,110,0xc3d3ee,0,-.5,-20);box(5,.04,90,0xc8d3e0,0,.02,-18);
+/* workshop (open front) */
+box(14,4,.4,0x8a5434,0,2,22);box(.4,4,9,0x9b6440,-7,2,17.7);box(.4,4,9,0x9b6440,7,2,17.7);
+for(const x of[-4,4]){box(2,1.5,.1,0xbfe4ff,x,2.3,21.75,S,true);box(.1,1.5,.15,0x6b4226,x,2.3,21.7)}
+for(let x=-6;x<=6;x+=2)solid(x,22,1.2);for(let z=14;z<=21;z+=2){solid(-7,z,1.1);solid(7,z,1.1)}
+box(2.4,2,.8,0x7d4b3a,0,1,21.4);box(1.4,1,.2,0x221108,0,.7,21);for(let i=0;i<3;i++)cone(.2,.6,0xffa030,(i-1)*.35,.55,20.85).material=M(0xff8a20,true);
+tree(-5,20,1.1,true);solid(-5,20,1);lights(-6.8,3.6,21.6,0);lights(0,3.6,21.6,6.8);
+box(2.6,.2,1.4,0x6b4226,3.5,.9,18);box(2.2,.9,1,0x55331d,3.5,.45,18);present(3,1.3,18,.6,0x1f5c3f);present(4.1,1.25,18,.5,0xf4e3bd);solid(3.5,18,1.4);
+const gift=present(-2,.5,17,1,0xb3202e);
+/* village */
+const cols=[0xb3202e,0x2f6b50,0xd9a55b,0xe8dcc0];
+for(let i=0;i<4;i++){house(-11,6-i*11,cols[i],Math.PI/2);house(11,3-i*11,cols[(i+2)%4],-Math.PI/2)}
+for(let i=0;i<26;i++){const x=(i%2?1:-1)*(17+(i*7)%9),z=20-i*3;tree(x,z,1+(i%3)*.3)}
+for(let z=8;z>-40;z-=8)for(const x of[-3.4,3.4]){box(.12,2.4,.12,0x222a33,x,1.2,z);ball(.22,0xffd36b,x,2.5,z,S,true)}
+const spots=[[-5,6],[5,-3],[-6,-14],[6,-24],[0,-33]];
+const stars=spots.map(([x,z])=>{const m=mesh(new T.OctahedronGeometry(.55),0xffd84d,x,1.2,z,S,true);halo(0xffd84d,2,0,0,0,m);return m});
+/* market */
+tree(0,-50,2.6,true);solid(0,-50,2.2);
+[[-8,-44,0xb3202e],[8,-44,0x2f6b50],[-8,-54,0xd9a55b]].forEach(([x,z,c],n)=>{box(3.4,1,1.6,0x8a5434,x,.5,z);for(const s of[-1.6,1.6])box(.15,2.8,.15,0x6b4226,x+s,1.4,z);
+ for(let i=0;i<6;i++)box(.6,.2,2.1,i%2?0xffffff:c,x-1.5+i*.6,2.85,z);box(3.6,.15,2.2,0xf4f8ff,x,3.03,z);lights(x-1.6,2.6,z+1.05,x+1.6);solid(x,z,1.9);
+ for(let i=0;i<4;i++){const px=x-1.1+i*.7;if(n==0){ball(.18,0xb5773c,px,1.45,z);box(.3,.3,.15,0xb5773c,px,1.18,z)}else if(n==1){mesh(new T.CylinderGeometry(.18,.15,.35,10),0xffffff,px,1.2,z);ball(.14,0x5a3020,px,1.36,z)}else present(px,1.2,z,.35,cols[i])}});
+const bear=teddy(5,.6,-52);box(1,.6,1,0xb3202e,5,.3,-52);
+/* Prin's house */
+house(0,-66,0xe8dcc0,0);box(1.1,1.9,.02,0xffd98a,0,.95,-63.91,S,true);
+
+tree(-4,-62,1,true);tree(4,-62,1,true);
+/* letter room, far away */
+const Z=200,room=group(0,Z);box(9,.2,7,0x6b4226,0,-.1,0,room);box(9,5,.2,0x1f4a3d,0,2.5,-3,room);
+box(3,2,.1,0x1b2d55,0,2.6,-2.85,room,true);box(.08,2,.15,0xfff6e3,0,2.6,-2.8,room);box(3.1,.08,.15,0xfff6e3,0,2.6,-2.8,room);
+box(4.4,.2,2,0x9b6440,0,1,-1,room);for(const x of[-2,2])box(.2,1,1.6,0x6b4226,x,.5,-1,room);
+box(1.4,.08,.9,0xb3202e,0,1.14,-.5,room);box(.1,.02,.92,0xf2c46d,0,1.19,-.5,room);
+const flap=new T.Group();flap.position.set(0,1.2,-.95);room.add(flap);box(1.4,.04,.45,0x8f1824,0,0,.22,flap);
+const note=box(1.1,.03,.7,0xfff6e3,0,1.13,-.5,room);
+teddy(-1.6,1.1,-1,room);tree(1.7,-1.3,.35,true,room).position.y=1.1;
+box(.9,.8,.1,0xf2c46d,-.85,1.55,-1.7,room);
+const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d');cx.fillStyle='#fff6e3';cx.fillRect(0,0,128,128);cx.fillStyle='#b3202e';cx.textAlign='center';cx.font='54px serif';cx.fillText('♥',64,65);cx.font='22px sans-serif';cx.fillText('U-O & Prin',64,100);
+const ph=new T.Mesh(new T.PlaneGeometry(.75,.65),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv)}));ph.position.set(-.85,1.55,-1.64);room.add(ph);
+for(let i=0;i<7;i++){const x=.9+Math.sin(i*2)*.25,z=-.4+Math.cos(i*3)*.2;box(.03,.5,.03,0x2f6b50,x,1.35,z,room);ball(.11,i%2?0xffffff:0xd93645,x,1.62,z,room)}
+lights(-4,4.3,-2.8,0,room);lights(0,4.3,-2.8,4,room);
+const roomSnow=[];for(let i=0;i<50;i++)roomSnow.push(ball(.025,0xffffff,Math.random()*2.8-1.4,1.6+Math.random()*2,-2.75,room,true));
+/* scenery */
+const sky=new T.Mesh(new T.SphereGeometry(150,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
+vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:'varying vec3 v;void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 c=mix(vec3(.95,.6,.55),vec3(.3,.38,.7),smoothstep(0.,.25,h));c=mix(c,vec3(.06,.1,.3),smoothstep(.25,.8,h));c+=vec3(1.,.75,.4)*pow(max(dot(d,normalize(vec3(.3,.18,-1.))),0.),60.);float w=sin(d.x*7.+sin(d.z*5.)*2.)*.05;c+=vec3(.15,.75,.65)*exp(-pow((d.y-.3-w)*14.,2.))*.45+vec3(.7,.35,.8)*exp(-pow((d.y-.4+w)*11.,2.))*.35;vec3 q=floor(d*130.);c+=step(.996,fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5))*smoothstep(.15,.4,h);c+=vec3(1.,.95,.8)*smoothstep(.9975,.998,dot(d,normalize(vec3(-.35,.3,-1.))));gl_FragColor=vec4(c,1.);}'}));S.add(sky);
+for(let i=0;i<22;i++){const a=i/22*6.283,h=14+(i*7)%11,x=Math.cos(a)*85,z=-20+Math.sin(a)*100;cone(13,h,0x46598c,x,h/2-1,z,S,6);cone(13*.36,h*.36,0xc9d6f2,x,h*.83-1,z,S,6)}
+for(let i=0;i<70;i++){const m=ball(.5+(i%4)*.25,0xf4f8ff,(i%2?1:-1)*(5+(i%5)*.3+(i%3)*4),-.1,12-i*1.1);m.scale.y=.35}
+for(let z=10;z>-62;z-=1.3)for(let i=-2;i<=2;i++)box(.8,.05,1,(i+Math.round(z))%2?0x8c8598:0x7b748a,i*.95,.04,z);
+for(const[x,z]of[[-5,11],[5,-18],[-5,-32],[6,-60]]){ball(.7,0xffffff,x,.6,z);ball(.48,0xffffff,x,1.55,z);ball(.33,0xffffff,x,2.25,z);const n=cone(.08,.45,0xff8a20,x,2.25,z+.45);n.rotation.x=1.57;box(.8,.16,.8,0xb3202e,x,1.95,z);for(const e of[-.12,.12])ball(.045,0x111111,x+e,2.38,z+.29);solid(x,z,.8)}
+for(let z=4;z>-40;z-=11){lights(-3.4,3.3,z-4,3.4);box(.1,3.4,.1,0x222a33,-3.4,1.7,z-4);box(.1,3.4,.1,0x222a33,3.4,1.7,z-4)}
+const smoke=[];for(let i=0;i<4;i++)for(const[x,z]of[[-11,6-i*11],[11,3-i*11]]){box(.6,1.4,.6,0x7d4b3a,x+1,4,z);for(let k=0;k<3;k++){const h=halo(0xffffff,1,x+1,5,z);h.userData={k:k/3,x:x+1};smoke.push(h)}}
+const sleigh=group(0,-30);for(let i=0;i<4;i++){const x=i*1.5+1.5;box(.9,.45,.35,0x8a5434,x,0,0,sleigh);ball(.22,0x8a5434,x+.55,.45,0,sleigh)}ball(.16,0xff3020,6.75,.45,0,sleigh,true);box(1.6,.7,.9,0xb3202e,-.4,0,0,sleigh);ball(.42,0xb3202e,-.4,.7,0,sleigh);ball(.22,0xf2c4a0,-.4,1.25,0,sleigh);
+const door=new T.Group();door.position.set(-.57,0,-63.86);S.add(door);
+box(1.14,1.94,.08,0xb3202e,.57,.97,0,door);ball(.07,0xf2c46d,.95,1,.08,door);mesh(new T.TorusGeometry(.3,.12,8,18),0x1f5c3f,.57,1.5,.1,door);ball(.1,0xb3202e,.57,1.2,.18,door);
+const sparks=[];for(let i=0;i<60;i++){const h=halo(i%2?0xffd36b:0xfff1c0,.35,0,-9,0);h.userData=new T.Vector3(Math.sin(i*2.4)*(1+i%3),2+(i%7)*.5,Math.cos(i*2.4)*(1+i%4)*.6);sparks.push(h)}
+/* player + bike */
+const me=group(0,15),body=new T.Group(),bike=new T.Group();me.add(body,bike);
+box(.46,.62,.3,0xc4253a,0,1.3,0,body);cone(.55,.75,0xc4253a,0,.85,0,body,16);mesh(new T.TorusGeometry(.5,.05,8,24),0xfff1e0,0,.5,0,body).rotation.x=Math.PI/2;
+box(.48,.08,.32,0xf2c46d,0,1.12,0,body);ball(.3,0xf6cbab,0,1.88,0,body);
+const hair=0x3b231c;ball(.33,hair,0,1.96,-.07,body);const tail=cone(.3,.9,hair,0,1.55,-.26,body,12);tail.rotation.x=Math.PI;
+for(const e of[-1,1]){ball(.1,hair,e*.27,1.8,.02,body).scale.y=2.4;ball(.06,0x3a1f5c,e*.11,1.89,.27,body).scale.set(1,1.5,.6);ball(.022,0xffffff,e*.11+.02,1.935,.315,body,true);ball(.012,0xffffff,e*.11-.018,1.86,.312,body,true);box(.13,.025,.03,0x1a0f0c,e*.11,1.99,.29,body).rotation.z=-e*.15;ball(.045,0xf08a8a,e*.18,1.81,.245,body).scale.z=.4;ball(.09,0xffffff,e*.13,1.62,-.2,body).scale.set(1.3,.8,.7)}
+box(.1,.025,.02,0xb3404a,0,1.77,.295,body);
+cone(.27,.42,0xc4253a,0,2.36,-.05,body,16).rotation.x=-.2;mesh(new T.TorusGeometry(.26,.06,8,20),0xffffff,0,2.17,-.04,body).rotation.x=Math.PI/2-.2;ball(.09,0xffffff,0,2.57,-.1,body);
+const head=new T.Group();head.position.y=1.62;head.scale.setScalar(1.3);for(const m of[...body.children])if(m.position.y>=1.7){m.position.y-=1.62;head.add(m)}body.add(head);
+for(const e of[-1,1]){const bow=cone(.1,.2,0xff6f91,e*.13+.0,.72,-.3,head,8);bow.rotation.z=e*1.57}
+const arms=[-.33,.33].map(x=>{const g=new T.Group();g.position.set(x,1.55,0);body.add(g);box(.13,.62,.15,0xc4253a,0,-.29,0,g);ball(.09,0xf6cbab,0,-.64,0,g);return g});
+const legs=[-.14,.14].map(x=>{const l=box(.14,.62,.14,0xf6cbab,x,.34,0,body);box(.18,.22,.26,0x5a2a22,0,-.26,.04,l);return l});
+const wheels=[-.7,.7].map(z=>{const w=mesh(new T.TorusGeometry(.4,.07,8,20),0x222222,0,.45,z,bike);w.rotation.y=Math.PI/2;box(.04,.75,.04,0xaaaaaa,0,0,0,w);return w});
+box(.1,.1,1.4,0x2f6b50,0,.7,0,bike);box(.1,.7,.1,0x2f6b50,0,.8,.65,bike);box(.7,.08,.08,0x222222,0,1.2,.65,bike);bike.visible=false;
+const beam=new T.Mesh(new T.CylinderGeometry(.5,.5,14,12,1,true),new T.MeshBasicMaterial({color:0xffd84d,transparent:true,opacity:.3,depthWrite:false}));S.add(beam);
+const N=1200,pos=new Float32Array(N*3).map((v,i)=>Math.random()*(i%3==1?15:40)-(i%3==1?0:20));
+const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(pos,3));
+const snow=new T.Points(sg,new T.PointsMaterial({map:dotTex,color:0xffffff,size:.24,transparent:true,depthWrite:false}));snow.frustumCulled=false;S.add(snow);
+
+const ink=new T.MeshBasicMaterial({color:0x2a1830,side:T.BackSide});
+function outline(o){const list=[];o.traverse(m=>{if(m.isMesh&&m.material.isMeshToonMaterial){m.geometry.computeBoundingSphere();if(m.geometry.boundingSphere.radius>.12)list.push(m)}});
+ for(const m of list){const l=new T.Mesh(m.geometry,ink);l.scale.setScalar(1+Math.min(.12,.028/m.geometry.boundingSphere.radius));m.add(l)}}
+S.children.filter(c=>c.isGroup&&c!==room).forEach(outline);room.children.filter(c=>c.isGroup).forEach(outline);
+/* audio: synthesised, no files */
+let ac,out,noise,muted=false,ni=0,next=0;
+function tone(f,d,v=.1,type='triangle',at=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
+function hiss(f,d,v){if(!ac)return;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=noise;q.type='bandpass';q.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(q).connect(g).connect(out);s.start(t);s.stop(t+d)}
+function audio(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createGain();out.connect(ac.destination);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const w=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();w.buffer=noise;w.loop=true;q.type='lowpass';q.frequency.value=350;g.gain.value=.05;w.connect(q).connect(g).connect(out);w.start();ac.resume()}
+/* Jingle Bells, then Silent Night for the letter (semitones from C4, beats) */
+const jingle=[4,1,4,1,4,2,4,1,4,1,4,2,4,1,7,1,0,1.5,2,.5,4,4,5,1,5,1,5,1.5,5,.5,5,1,4,1,4,1,4,.5,4,.5,4,1,2,1,2,1,4,1,2,2,7,2];
+const silent=[7,1.5,9,.5,7,1,4,3,7,1.5,9,.5,7,1,4,3,14,2,14,1,11,3,12,2,12,1,7,3];
+let song=jingle;
+setInterval(()=>{if(!ac||muted||ac.currentTime<next)return;const f=261.63*2**(song[ni]/12),b=song[ni+1]*(song==silent?.55:.32);tone(f,b+.6,.08);tone(f/2,b+.3,.04,'sine');next=ac.currentTime+b;ni=(ni+2)%song.length},40);
+const chime=()=>[1047,1319,1568,2093].forEach((f,i)=>tone(f,.6,.1,'sine',i*.09));
+
+/* game */
+let dgift,stage=0,got=0,busy=true,yaw=0,jx=0,jy=0,joyId=null,lookId=null,lx=0,step=0,t0=0,opened=0;
+const goals=['1/5 เวิร์กช็อป: เดินไปหากล่องของขวัญสีแดง (TO: PRIN)','2/5 ปั่นจักรยานเก็บดาว','3/5 ตลาดคริสต์มาส: รับตุ๊กตาหมี','4/5 ไปบ้านประตูแดง วางของขวัญแล้วกดกริ่ง'];
+const hud=()=>$('hud').textContent=goals[stage]+(stage==1?` ${got}/5`:'');
+const target=()=>stage==0?gift.position:stage==1?stars.filter(s=>s.visible).sort((a,b)=>a.position.distanceTo(me.position)-b.position.distanceTo(me.position))[0].position:stage==2?bear.position:{x:0,z:-63};
+$('start').onclick=()=>{audio();show('intro',false);['hud','snd','joy'].forEach(i=>show(i));busy=false;hud();chime()};
+$('snd').onclick=()=>{muted=!muted;out&&(out.gain.value=muted?0:1);$('snd').textContent=muted?'🔇':'🔊'};
+$('act').onclick=()=>{show('act',false);chime();
+ if(stage==0){gift.visible=false;stage=1;body.position.y=.15;bike.visible=true}
+ else if(stage==2){bear.visible=false;stage=3}
+ else{busy=true;show('joy',false);show('hud',false);dgift=present(me.position.x,1.2,me.position.z,.7,0xb3202e);document.body.classList.add('cine');teddy(-.9,0,-63.3);tone(659,.8,.2,'sine',.5);tone(523,1.2,.2,'sine',1);t0=performance.now();stage=4;
+  setTimeout(()=>{stage=5;S.fog.near=60;beam.visible=snow.visible=false;song=silent;ni=0;document.body.classList.remove('cine');show('final')},6500);return}
+ hud()};
+$('open').onclick=()=>{show('final',false);opened=performance.now();hiss(2500,.6,.3);setTimeout(()=>show('paper'),2800)};
+addEventListener('pointerdown',e=>{if(busy||e.target.tagName=='BUTTON')return;if(e.target.closest('#joy'))joyId=e.pointerId;else{lookId=e.pointerId;lx=e.clientX}});
+addEventListener('pointermove',e=>{if(e.pointerId==joyId){const r=$('joy').getBoundingClientRect();let x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45,l=Math.max(1,Math.hypot(x,y));jx=x/l;jy=y/l;$('knob').style.transform=`translate(${jx*40}px,${jy*40}px)`}else if(e.pointerId==lookId){yaw-=(e.clientX-lx)*.008;lx=e.clientX}});
+const up=e=>{if(e.pointerId==joyId){joyId=null;jx=jy=0;$('knob').style.transform=''}if(e.pointerId==lookId)lookId=null};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+
+let last=performance.now(),walk=0;
+const look=new T.Vector3(),want=new T.Vector3();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05),t=now/1000;last=now;
+ const mag=busy?0:Math.hypot(jx,jy);
+ if(mag>.1){const s=Math.sin(yaw),c=Math.cos(yaw),dx=jx*c+jy*s,dz=jy*c-jx*s,v=(stage==1?8:5.5)*dt;
+  let x=me.position.x+dx*v,z=me.position.z+dz*v;
+  for(const w of walls){const d=Math.hypot(x-w.x,z-w.z),m=w.r+.4;if(d<m&&d>0){x=w.x+(x-w.x)/d*m;z=w.z+(z-w.z)/d*m}}
+  me.position.x=Math.max(-15,Math.min(15,x));me.position.z=Math.max(-69,Math.min(21,z));me.rotation.y=Math.atan2(dx,dz);
+  walk+=v*3;wheels.forEach(w=>w.rotateZ(v*2.4));
+  if((step-=dt)<0){stage==1?hiss(3000,.08,.08):hiss(900,.12,.15);step=stage==1?.14:.34}}
+ legs.forEach((l,i)=>l.rotation.x=mag>.1?Math.sin(walk+i*Math.PI)*.6:0);
+ stars.forEach(s=>{s.rotation.y=t*2;s.position.y=1.2+Math.sin(t*3+s.position.x)*.2;
+  if(stage==1&&s.visible&&Math.hypot(s.position.x-me.position.x,s.position.z-me.position.z)<1.4){s.visible=false;got++;chime();if(got==5){stage=2;bike.visible=false;body.position.y=0}hud()}});
+ if(stage<4){const g=target();beam.position.set(g.x,7,g.z);
+  const near=Math.hypot(g.x-me.position.x,g.z-me.position.z)<2.6&&stage!=1&&!busy;
+  $('act').textContent=['🎁 หยิบของขวัญ','','🧸 รับน้องหมี','🔔 วางของขวัญ + กดกริ่ง'][stage];show('act',near)}
+ if(stage==5){const k=opened?Math.min((now-opened)/2500,1):0;flap.rotation.x=-k*2.6;note.position.set(0,1.13+k*.7,-.5+k*.2);note.rotation.x=k*1.2;
+  want.set(0,3.3-k*.9,Z+5.2-k*3.4);look.set(0,1.3+k*.4,Z-1);
+  roomSnow.forEach(f=>{f.position.y-=dt*.4;if(f.position.y<1.6)f.position.y=3.6})}
+ else if(busy&&stage==0){const k=(1-Math.cos(Math.min(t/12,1)*Math.PI))/2;want.set(Math.sin(t*.4)*3*(1-k),13-k*8,-55+k*60);look.set(0,2-k,-20+k*38)}
+ else if(stage==4){const e=(now-t0)/1000,k=Math.min(e/1.8,1),a=.7-Math.min(e/6,1)*.9;want.set(Math.sin(a)*8,3.6-e*.2,-64+Math.cos(a)*8);look.set(0,1.3,-64);
+  dgift.position.lerp(look.clone().set(.9,.35,-63.3),k*.12);dgift.position.y+=Math.sin(k*Math.PI)*.06;dgift.rotation.y=(1-k)*9;
+  door.rotation.y=-Math.max(0,Math.min((e-2.5)/1.5,1))*1.7;
+  if(e>3)sparks.forEach(h=>{const q=e-3,v=h.userData;h.position.set(v.x*q*.8,1+v.y*q-q*q,-63.5+v.z*q*.8)})}
+ else{want.set(me.position.x+Math.sin(yaw)*5,3.6,me.position.z+Math.cos(yaw)*5);look.set(me.position.x,1.6,me.position.z)}
+ smoke.forEach(h=>{const u=h.userData,q=(t*.25+u.k)%1;h.position.x=u.x+q*1.5;h.position.y=4.8+q*3.5;h.scale.setScalar(.5+q*1.6)});
+ sleigh.position.set((t*5)%110-55,15+Math.sin(t)*1.2,-48);sky.position.copy(cam.position);
+ arms.forEach((a,i)=>a.rotation.x=stage==1?-1.1:mag>.1?-Math.sin(walk+i*Math.PI)*.7:0);
+ cam.position.lerp(want,stage==5&&!opened?1:.08);cam.lookAt(look);
+ for(let i=0;i<N;i++){pos[i*3+1]-=dt*1.3;pos[i*3]+=Math.sin(t+i)*dt*.2;if(pos[i*3+1]<0)pos[i*3+1]=15}
+ sg.attributes.position.needsUpdate=true;snow.position.set(me.position.x,0,me.position.z);
+ sun.position.set(me.position.x+8,18,me.position.z+10);sun.target.position.copy(me.position);
+ R.render(S,cam)}
+cam.position.set(0,9,-8);requestAnimationFrame(frame);
+cam.far=400;cam.updateProjectionMatrix();show('load',false);show('intro');
+}catch(e){$('msg').textContent='โหลดฉาก 3D ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้านี้อีกครั้ง';console.error(e)}
+</script>
+</body>
+</html>
